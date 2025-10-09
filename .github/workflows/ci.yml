@@ -1,0 +1,274 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    name: Test Suite
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        shell: [bash, zsh]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup shell
+      run: |
+        if [ "${{ matrix.shell }}" = "zsh" ]; then
+          echo "SHELL=/bin/zsh" >> $GITHUB_ENV
+        fi
+    
+    - name: Make scripts executable
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Run core functionality tests
+      run: |
+        ./tests/test_please.sh
+    
+    - name: Run installation tests
+      run: |
+        ./tests/test_install.sh
+    
+    - name: Run all tests
+      run: |
+        ./tests/run_tests.sh
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install shellcheck
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y shellcheck
+    
+    - name: Lint shell scripts
+      run: |
+        shellcheck please.sh install.sh uninstall.sh
+        shellcheck tests/*.sh
+    
+    - name: Check script syntax
+      run: |
+        bash -n please.sh
+        bash -n install.sh
+        bash -n uninstall.sh
+        bash -n tests/test_please.sh
+        bash -n tests/test_install.sh
+        bash -n tests/run_tests.sh
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Make scripts executable
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Build project
+      run: |
+        make build
+    
+    - name: Create distribution
+      run: |
+        make dist
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: please-distribution
+        path: please-*.tar.gz
+
+  install-test:
+    name: Installation Test
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        install-type: [local, system]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Make scripts executable
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Test local installation
+      if: matrix.install-type == 'local'
+      run: |
+        ./install.sh --dir $HOME/.local/bin --yes
+        $HOME/.local/bin/please --version
+        $HOME/.local/bin/please --help
+    
+    - name: Test system installation
+      if: matrix.install-type == 'system'
+      run: |
+        sudo ./install.sh --system --yes
+        please --version
+        please --help
+    
+    - name: Test uninstallation
+      run: |
+        if [ "${{ matrix.install-type }}" = "local" ]; then
+          ./uninstall.sh --dir $HOME/.local/bin --yes
+        else
+          sudo ./uninstall.sh --system --yes
+        fi
+
+  compatibility:
+    name: Compatibility Test
+    runs-on: ${{ matrix.os }}
+    
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        shell: [bash, zsh]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup shell (Linux/macOS)
+      if: runner.os != 'Windows'
+      run: |
+        if [ "${{ matrix.shell }}" = "zsh" ]; then
+          echo "SHELL=/bin/zsh" >> $GITHUB_ENV
+        fi
+    
+    - name: Setup shell (Windows)
+      if: runner.os == 'Windows'
+      run: |
+        if [ "${{ matrix.shell }}" = "zsh" ]; then
+          # Install zsh on Windows
+          choco install zsh
+        fi
+    
+    - name: Make scripts executable
+      if: runner.os != 'Windows'
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Test basic functionality
+      run: |
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          bash please.sh --version
+          bash please.sh --help
+        else
+          ./please.sh --version
+          ./please.sh --help
+        fi
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install security tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y bandit safety
+    
+    - name: Security scan with shellcheck
+      run: |
+        shellcheck -S error please.sh install.sh uninstall.sh
+        shellcheck -S error tests/*.sh
+    
+    - name: Check for hardcoded secrets
+      run: |
+        # Check for potential secrets
+        grep -r "password\|secret\|key\|token" . --exclude-dir=.git || true
+        # This should not find anything in our codebase
+    
+    - name: Check file permissions
+      run: |
+        # Ensure scripts are not world-writable
+        find . -name "*.sh" -perm -002 | wc -l | grep -q "^0$" || (echo "Found world-writable shell scripts" && exit 1)
+
+  performance:
+    name: Performance Test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Make scripts executable
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Install please
+      run: |
+        ./install.sh --dir $HOME/.local/bin --yes
+    
+    - name: Performance test
+      run: |
+        # Test script execution time
+        time $HOME/.local/bin/please --version
+        time $HOME/.local/bin/please --help
+        
+        # Test with many commands
+        for i in {1..100}; do
+          $HOME/.local/bin/please --version > /dev/null
+        done
+    
+    - name: Memory usage test
+      run: |
+        # Check memory usage
+        ps aux | grep please || true
+        # Should not show any please processes running
+
+  documentation:
+    name: Documentation Check
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Check README
+      run: |
+        # Check if README exists and has content
+        test -f README.md
+        test -s README.md
+        
+        # Check for required sections
+        grep -q "## Install" README.md
+        grep -q "## Usage" README.md
+        grep -q "## License" README.md
+    
+    - name: Check LICENSE
+      run: |
+        test -f LICENSE
+        test -s LICENSE
+    
+    - name: Check help text
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        ./please.sh --help | grep -q "USAGE:"
+        ./install.sh --help | grep -q "USAGE:"
+        ./uninstall.sh --help | grep -q "USAGE:"

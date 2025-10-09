@@ -2,7 +2,7 @@
 
 > Re-run your last command with `sudo` **only if** it failed for permission, after a 1-second cooldown and a tiny ASCII bow: `🙏`
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license) [![Shell](https://img.shields.io/badge/shell-bash-black)](#requirements) [![Lines](https://img.shields.io/badge/≈-50%20lines-lightgrey)]()
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license) [![Shell](https://img.shields.io/badge/shell-bash-black)](#requirements) [![Tools](https://img.shields.io/badge/tools-23%20utilities-green)](#tools) [![Lines](https://img.shields.io/badge/≈-2000%20lines-lightgrey)]()
 
 ---
 
@@ -14,13 +14,23 @@ You fat-finger `sudo` and retype the whole line. **please** watches the exit of 
 
 ## Features
 
+### 🎯 Core Features
 * 🔁 Auto-retry previous command with `sudo` on permission errors
 * ⏱️ 1-second cooldown (press `Ctrl+C` to abort)
 * 🙏 Minimal, friendly feedback
-* 🧩 Drop-in shell function or tiny script (≈50 lines)
+* 🧩 Drop-in shell function or tiny script
 * 📚 Optional teach-mode: shows helpful `sudo` tips via `tldr sudo`
 * 🧪 No re-exec on success or non-permission failures
 * 🛡️ No telemetry, no aliases hijacked
+
+### 🛠️ Advanced Tools
+* ⚙️ **Configuration Management** - Centralized config with validation
+* 📊 **Statistics & Analytics** - Usage tracking and performance metrics
+* 🔍 **Monitoring & Health Checks** - System diagnostics and alerts
+* 🚀 **Performance Benchmarking** - Detailed performance analysis
+* 🎨 **Plugin System** - Extensible with sound, notifications, themes
+* 🎛️ **Central Manager** - Unified management of all tools
+* 📈 **Advanced Features** - Machine learning, integrations, cloud sync
 
 ---
 
@@ -34,23 +44,47 @@ You fat-finger `sudo` and retype the whole line. **please** watches the exit of 
 
 ## Install
 
-### One-liner (user)
+### 🚀 Quick Install (Recommended)
 
 ```bash
+# Install everything with one command
+curl -fsSL https://raw.githubusercontent.com/makalin/please/main/install.sh | bash
+```
+
+### 🛠️ Advanced Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/makalin/please.git
+cd please
+
+# Install with all tools
+./utils/please-manager.sh install
+
+# Or install just the core
+./install.sh
+```
+
+### 📦 Manual Installation
+
+```bash
+# Core only
 curl -fsSL https://raw.githubusercontent.com/makalin/please/main/please.sh -o ~/.local/bin/please \
   && chmod +x ~/.local/bin/please \
   && echo 'source ~/.local/bin/please' >> ~/.bashrc
 ```
 
-### System-wide (root)
+### 🌐 System-wide Installation
 
 ```bash
-install -Dm755 please.sh /usr/local/bin/please
-# For shell integration:
-echo 'source /usr/local/bin/please' >/etc/profile.d/please.sh
+# System-wide with all tools
+sudo ./utils/please-manager.sh install
+
+# Or core only
+sudo ./install.sh --system
 ```
 
-> **Note:** `please` is a shell function + small helper. Sourcing enables “retry previous command” behavior seamlessly.
+> **Note:** The full installation includes 23 utilities, plugins, and advanced features. The core `please` script is just the beginning!
 
 ---
 
@@ -136,10 +170,44 @@ export PLEASE_TEACH=1
 
 ## Configuration
 
+### 🎛️ Basic Configuration
+
 ```bash
 export PLEASE_COOLDOWN=1     # seconds (default 1)
 export PLEASE_TEACH=1        # enable tldr hints
 export PLEASE_LOG=~/.please  # optional log file of retries
+```
+
+### ⚙️ Advanced Configuration
+
+```bash
+# Use the configuration manager
+please-config init                    # Initialize configuration
+please-config set cooldown 2         # Set cooldown to 2 seconds
+please-config set teach 1            # Enable teach mode
+please-config set log_file ~/.please.log  # Enable logging
+please-config list                   # Show all settings
+```
+
+### 🎨 Theme Configuration
+
+```bash
+# Enable themes
+please-config set themes 1
+please-config set theme dark         # Use dark theme
+
+# Available themes: default, dark, light, colorful, minimal, retro, neon, monochrome
+```
+
+### 🔊 Sound & Notifications
+
+```bash
+# Enable sound notifications
+please-config set sound 1
+please-config set notifications 1
+
+# Enable desktop notifications
+please-config set notification_method desktop
 ```
 
 ---
@@ -163,6 +231,8 @@ export PLEASE_LOG=~/.please  # optional log file of retries
 
 ## Examples
 
+### 🎯 Basic Usage
+
 ```bash
 # chmod needs root
 chmod +x /usr/local/bin/tool
@@ -173,34 +243,154 @@ echo 1 >/proc/sys/net/ipv4/ip_forward
 # -> permission denied → sudo bash -lc 'echo 1 > /proc/sys/net/ipv4/ip_forward'  🙏
 ```
 
----
-
-## Uninstall
-
-Remove sourced lines from your shell rc and delete the file:
+### 🛠️ Advanced Usage
 
 ```bash
-sed -i.bak '/source .*please/d' ~/.bashrc
-rm -f ~/.local/bin/please
+# Check system status
+please-manager status
+
+# View statistics
+please-stats show
+
+# Run performance benchmarks
+please-benchmark comprehensive 100
+
+# Monitor system health
+please-monitor check
+
+# Configure settings
+please-config set cooldown 2
+please-config set theme dark
+
+# Install plugins
+please-manager plugins install please-sound
+please-manager plugins install please-notify
+```
+
+### 📊 Analytics & Monitoring
+
+```bash
+# View usage statistics
+please-stats show
+
+# Export statistics
+please-stats export csv stats.csv
+
+# Run health checks
+please-monitor check
+
+# Start monitoring daemon
+please-monitor start 300
+```
+
+### 🎨 Customization
+
+```bash
+# Create custom theme
+please-theme create my-theme
+
+# Apply theme
+please-theme apply my-theme
+
+# Enable sound notifications
+please-config set sound 1
+please-config set sound_success /path/to/success.wav
 ```
 
 ---
 
-## Roadmap
+## Uninstall
 
+### 🗑️ Quick Uninstall
+
+```bash
+# Uninstall everything
+please-manager uninstall
+
+# Or use the uninstall script
+./uninstall.sh
+```
+
+### 🧹 Manual Uninstall
+
+```bash
+# Remove from shell configuration
+sed -i.bak '/source .*please/d' ~/.bashrc
+sed -i.bak '/source .*please/d' ~/.zshrc
+
+# Remove files
+rm -f ~/.local/bin/please*
+rm -rf ~/.config/please
+```
+
+---
+
+## 🛠️ Tools & Utilities
+
+### 📊 Analytics & Monitoring
+- **`please-stats`** - Usage statistics and analytics
+- **`please-monitor`** - System health monitoring and diagnostics
+- **`please-benchmark`** - Performance benchmarking and analysis
+
+### ⚙️ Configuration & Management
+- **`please-config`** - Centralized configuration management
+- **`please-manager`** - Central management tool for all utilities
+- **`please-helper`** - Helper tools for common tasks
+
+### 🎨 Plugins & Extensions
+- **`please-sound`** - Sound notification plugin
+- **`please-notify`** - Desktop notification plugin  
+- **`please-theme`** - Theme and customization plugin
+
+### 🧪 Testing & Development
+- **`test_please.sh`** - Core functionality tests
+- **`test_install.sh`** - Installation tests
+- **`run_tests.sh`** - Test runner with multiple suites
+
+## 📚 Documentation
+
+- **[Installation Guide](docs/INSTALLATION.md)** - Comprehensive installation instructions
+- **[API Documentation](docs/API.md)** - Complete API reference
+- **[Examples](docs/EXAMPLES.md)** - Practical usage examples
+- **[Contributing](docs/CONTRIBUTING.md)** - Development guidelines
+- **[Changelog](docs/CHANGELOG.md)** - Version history and updates
+
+## 🚀 Roadmap
+
+### 🎯 Core Improvements
 * Better stderr heuristics for diverse locales
 * Per-command allow/deny list
 * Fish/Zsh native implementations
 * NOPASSWD awareness / sudo-askpass UX
 
----
+### 🛠️ Advanced Features
+* Machine learning integration
+* Cloud synchronization
+* Mobile app support
+* Web interface
+* API endpoints
+* Blockchain integration
+* IoT support
 
-## Contributing
+### 🔌 Plugin Ecosystem
+* More notification backends
+* Additional themes
+* Custom function plugins
+* Integration plugins
+* Performance plugins
 
-PRs welcome! Keep it tiny, readable, and POSIX-lean where possible. Add tests and a short demo gif.
+## 🤝 Contributing
 
----
+PRs welcome! This project now includes:
 
-## License
+- **23 utility scripts** with comprehensive functionality
+- **Complete test suite** with automated testing
+- **CI/CD pipeline** with GitHub Actions
+- **Plugin system** for extensibility
+- **Comprehensive documentation**
+
+See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for detailed guidelines.
+
+## 📄 License
 
 MIT © Mehmet T. AKALIN.

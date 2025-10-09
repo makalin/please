@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - name: Set version
+      id: version
+      run: |
+        if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+        else
+          echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Make scripts executable
+      run: |
+        chmod +x please.sh install.sh uninstall.sh
+        chmod +x tests/*.sh
+    
+    - name: Run tests
+      run: |
+        ./tests/run_tests.sh
+    
+    - name: Build distribution
+      run: |
+        make build
+        make dist
+    
+    - name: Create release notes
+      run: |
+        cat > RELEASE_NOTES.md << EOF
+        # please v${{ steps.version.outputs.version }}
+        
+        ## Changes
+        - See git log for detailed changes
+        
+        ## Installation
+        \`\`\`bash
+        curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/please.sh -o ~/.local/bin/please \\
+          && chmod +x ~/.local/bin/please \\
+          && echo 'source ~/.local/bin/please' >> ~/.bashrc
+        \`\`\`
+        
+        ## Files
+        - \`please.sh\` - Main script
+        - \`install.sh\` - Installation script
+        - \`uninstall.sh\` - Uninstallation script
+        
+        ## Checksums
+        \`\`\`
+        $(sha256sum please-*.tar.gz)
+        \`\`\`
+        EOF
+    
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ steps.version.outputs.version }}
+        name: please ${{ steps.version.outputs.version }}
+        body_path: RELEASE_NOTES.md
+        files: |
+          please-*.tar.gz
+        draft: false
+        prerelease: ${{ contains(steps.version.outputs.version, 'alpha') || contains(steps.version.outputs.version, 'beta') || contains(steps.version.outputs.version, 'rc') }}
+
+  publish:
+    name: Publish Package
+    runs-on: ubuntu-latest
+    needs: release
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Download release artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: please-distribution
+    
+    - name: Publish to package repositories
+      run: |
+        echo "Package publishing not implemented yet"
+        echo "Future: Homebrew, AUR, etc."
